@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Take Sheet</title>
-<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="Take Sheet"><meta name="theme-color" content="#15171a">
+<meta name="robots" content="noindex"><link rel="manifest" id="mf" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Take Sheet"><meta name="theme-color" content="#15171a">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +17,8 @@
 html,body{background:var(--bg)}
 body{color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0;-webkit-text-size-adjust:100%}
 .who{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.notify{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:15px}
+.notify button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--demo);color:#fff;cursor:pointer}
 .who input{font:16px Inter,sans-serif;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .wrap{max-width:640px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-top:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 h1,h2,.slate{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
@@ -91,6 +93,7 @@ nav a[aria-current=page] b{color:var(--demo)}
 <script>
 {
 let QUEUE = [];
+const VAPID = "BMVRY7g9G1aNNxTYEJjqn3Q4ziE2vTRpl0-lpl-LidC6hACGmwxNtaQhxHcS_XDqGzNM44HQ75pF9aVULWvyP8s";
 const OWNER = "ncohag", REPO = "review-inbox", API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
 const PROJECTS = {
   kindling:{name:"Kindling",line:"Horror game. Sounds for the airport, the city and the road out."},
@@ -132,7 +135,7 @@ function soundView(project){
   const left = items.filter(i => !mine(i.key)).length;
   return `<h1>${esc(PROJECTS[project].name)}</h1>
   <p class="sub">${left ? `${left} of ${items.length} takes waiting for you.` : `All ${items.length} takes judged. Thank you.`} You can change a verdict any time.</p>
-  ${guide()}
+  ${notifyPanel()}${guide()}
   ${groups.map(g => { const t = items.filter(i => i.sound === g), a = t[0]; return `
     <section class="sound"><h2>${esc(a.title)}</h2>
       <p class="brief"><b>Where:</b> ${esc(a.where)}</p>
@@ -191,6 +194,20 @@ function creditsView(){
   : `<div class="empty"><p>Nothing yet. Your first verdict will appear here.</p></div>`}`;
 }
 
+function codeView(){
+  return `<h1>Take Sheet</h1><p class="sub">Help judge sounds and animations for Nick's games.</p>
+  <form class="who" id="codeForm"><label for="code"><b>Paste the code Nick texted you.</b> You only do this once on this phone.</label>
+  <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="save" type="submit">Open</button></form>`;
+}
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushable = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function notifyPanel(){
+  if(store("pushOn") === "1" || store("pushHide") === "1") return "";
+  if(!standalone() && /iPhone|iPad/.test(navigator.userAgent)) return `<div class="notify"><span><b>Make it an app:</b> tap Share, then "Add to Home Screen". Open it from there to get a notification when new work arrives.</span></div>`;
+  if(!pushable()) return "";
+  if(Notification.permission === "denied") return "";
+  return `<div class="notify"><span>Get a notification when Nick adds new work.</span><button data-push="1">Turn on</button></div>`;
+}
 function whoView(){
   return `<h1>Take Sheet</h1><p class="sub">Help judge sounds and animations for Nick's games.</p>
   <form class="who" id="whoForm"><label for="whoName"><b>What should Nick call you?</b> Your name goes on every verdict, so your work is credited.</label>
@@ -199,7 +216,7 @@ function whoView(){
 function route(){ const h = location.hash.slice(1); return ["kindling","loremaker","civil-war","credits"].includes(h) ? h : "kindling"; }
 function render(){
   const r = route(), y = scrollY, active = document.activeElement && document.activeElement.id;
-  $("#view").innerHTML = (tok && !me) ? whoView() : !loaded && tok ? `<p class="sub">Loading…</p>` : r === "credits" ? creditsView() : soundView(r);
+  $("#view").innerHTML = !tok ? codeView() : (tok && !me) ? whoView() : !loaded && tok ? `<p class="sub">Loading…</p>` : r === "credits" ? creditsView() : soundView(r);
   document.querySelectorAll("#tabs a").forEach(a => {
     a.toggleAttribute("aria-current", a.dataset.v === r); if(a.dataset.v === r) a.setAttribute("aria-current","page");
     const n = QUEUE.filter(q => q.project === a.dataset.v && !mine(q.key)).length;
@@ -236,16 +253,40 @@ document.addEventListener("click", async e => {
     try{ await audio.play(); }catch(err){}
     render(); return;
   }
+  if(t.dataset.push){ subscribe(t); return; }
   const card = t.closest(".take");
   if(card && t.dataset.v){ picked[card.dataset.key] = t.dataset.v; render(); return; }
   if(t.dataset.save) save(t.dataset.save, t);
 });
-document.addEventListener("submit", e => { if(e.target.id !== "whoForm") return; e.preventDefault(); const n = $("#whoName").value.trim(); if(!n) return; me = n; store("who", n); render(); });
+document.addEventListener("submit", e => { if(e.target.id === "codeForm"){ e.preventDefault(); const c = ($("#code").value.match(/[A-Za-z0-9_]{20,}/) || [""])[0]; if(c){ store("tok", c); location.hash = "#kindling"; location.reload(); } return; }
+  if(e.target.id !== "whoForm") return; e.preventDefault(); const n = $("#whoName").value.trim(); if(!n) return; me = n; store("who", n); render(); });
 const blobs = {};
 async function blobUrl(path){ if(blobs[path]) return blobs[path]; const r = await gh(path, {raw:true}); if(!r.ok) throw new Error(r.status); return blobs[path] = URL.createObjectURL(await r.blob()); }
 function gh(path, o = {}){ return fetch(API + path, {method:o.method || "GET", cache:"no-store", headers:{Authorization:"Bearer " + tok, Accept:o.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28"}, body:o.body}); }
 const b64 = s => { const b = new TextEncoder().encode(s); let x = ""; b.forEach(c => x += String.fromCharCode(c)); return btoa(x); };
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
+async function putJson(path, mutate, message){
+  for(let attempt = 0; attempt < 3; attempt++){
+    const g = await gh(path); let cur = {}, s = null;
+    if(g.ok){ const j = await g.json(); s = j.sha; cur = JSON.parse(unb64(j.content)); } else if(g.status !== 404) throw new Error(g.status);
+    const body = JSON.stringify(mutate(cur), null, 1);
+    const res = await gh(path, {method:"PUT", body:JSON.stringify({message, content:b64(body), ...(s ? {sha:s} : {})})});
+    if(res.ok) return; if(![409, 422].includes(res.status) || attempt === 2) throw new Error(res.status);
+  }
+}
+const keyBytes = s => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function subscribe(btn){
+  btn.disabled = true; btn.textContent = "Turning on…";
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== "granted"){ store("pushHide", "1"); render(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:keyBytes(VAPID)});
+    const js = sub.toJSON();
+    await putJson("subscribers.json", cur => { const subs = (cur.subs || []).filter(x => x.endpoint !== js.endpoint); subs.push({name:me, endpoint:js.endpoint, keys:js.keys, at:Date.now()}); return {subs}; }, `Notifications on for ${me}`);
+    store("pushOn", "1"); render();
+  }catch(e){ btn.disabled = false; btn.textContent = "Turn on"; banner("Couldn't turn on notifications. Open the app from your home screen and try again."); }
+}
 function setLog(rows){
   logRows = rows.slice().sort((a, b) => b.at - a.at);
   const last = {}; rows.slice().sort((a, b) => a.at - b.at).forEach(r => last[r.key + "|" + r.uid] = r);
@@ -289,7 +330,9 @@ render();
   const m = location.hash.match(/k=([A-Za-z0-9_]+)/);
   if(m){ store("tok", m[1]); history.replaceState(null, "", location.pathname + "#kindling"); }
   tok = m ? m[1] : store("tok"); me = store("who");
-  if(!tok){ banner("This page needs the private link Nick sent you. Open that link once on this phone and it will remember it."); render(); return; }
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if(tok){ try{ const base = location.href.split("#")[0]; const mf = {name:"Take Sheet", short_name:"Take Sheet", start_url:base + "#k=" + tok, scope:base, display:"standalone", background_color:"#15171a", theme_color:"#15171a", icons:[192, 512].map(s => ({src:new URL("icon-" + s + ".png", base).href, sizes:s + "x" + s, type:"image/png"}))}; $("#mf").href = URL.createObjectURL(new Blob([JSON.stringify(mf)], {type:"application/manifest+json"})); }catch(e){} }
+  if(!tok){ render(); return; }
   render();
   try{
     const q = await gh("queue.json", {raw:true}); if(!q.ok) throw new Error(q.status);
