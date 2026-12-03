@@ -1,0 +1,301 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Take Sheet</title>
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="Take Sheet"><meta name="theme-color" content="#15171a">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, friendly but exact
+   IDEA a sound recordist's take sheet: one row per take, a verdict stamped on it
+   PICTURE each take's own waveform, drawn large, filling as it plays
+   COLOUR graphite ground at night / paper by day, ink, four verdict stamps (green, blue, amber, red)
+   TYPE Barlow Condensed for slate lettering + Inter
+   LAYOUT one column on a phone: title, guide, take cards, tab bar at the bottom; centred 640px column on wider screens */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#15171a);--card:light-dark(#ffffff,#1f2226);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#5d6168,#9ea3aa);--line:light-dark(#dcd7cc,#33373d);--wave:light-dark(#c9c3b6,#3e434a);--play:light-dark(#16181b,#f1efe9);--final:#1f9d55;--demo:#2f6fdb;--hold:#d98a00;--reject:#d23c3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0;-webkit-text-size-adjust:100%}
+.who{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.who input{font:16px Inter,sans-serif;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-top:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+h1,h2,.slate{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+h1{font-size:38px}
+h2{font-size:26px;margin-top:4px}
+.sub{color:var(--mute);margin:6px 0 16px}
+.banner{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+details.guide{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px}
+details.guide summary{font-weight:600;cursor:pointer}
+.guide ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.guide li{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:start;font-size:15px}
+.guide .rule{margin:12px 0 0;font-size:15px;border-top:1px solid var(--line);padding-top:10px}
+.stamp{display:inline-block;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;padding:6px 8px;border-radius:6px;color:#fff;text-align:center;white-space:nowrap}
+.final{background:var(--final)}.demo{background:var(--demo)}.placeholder{background:var(--hold)}.reject{background:var(--reject)}
+.sound{margin:26px 0 8px}
+.brief{font-size:15px;margin:6px 0 0;color:var(--mute)}
+.brief b{color:var(--ink);font-weight:600}
+.take{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.take.done{border-color:color-mix(in srgb,var(--v) 60%,var(--line))}
+.top{display:flex;align-items:center;gap:12px}
+.pbtn{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--play);color:var(--bg);display:grid;place-items:center;cursor:pointer}
+.pbtn svg{width:20px;height:20px;fill:currentColor}
+.slate{font-size:22px}
+.meta{font-size:13px;color:var(--mute)}
+.wave{display:flex;align-items:center;gap:2px;height:64px;margin:12px 0 4px;cursor:pointer;touch-action:manipulation}
+.wave i{flex:1;background:var(--wave);border-radius:2px;min-height:3px}
+.wave i.on{background:var(--play)}
+.verdicts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.verdicts button{font:600 13px/1.15 Inter,sans-serif;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;padding:4px}
+.verdicts button[aria-pressed=true]{color:#fff;border-color:transparent;background:var(--c)}
+textarea{width:100%;min-height:92px;margin-top:10px;font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+textarea:focus,button:focus-visible{outline:2px solid var(--demo);outline-offset:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.save{font:600 16px Inter,sans-serif;min-height:46px;padding:0 22px;border-radius:10px;border:0;background:var(--play);color:var(--bg);cursor:pointer}
+.save:disabled{opacity:.4}
+.status{font-size:13px;color:var(--mute)}
+.others{font-size:13px;color:var(--mute);margin-top:8px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:22px 18px;margin-top:8px}
+.empty h3{margin:0 0 6px;font-size:18px}
+.empty p{margin:6px 0;color:var(--mute)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.compare div{aspect-ratio:4/3;border-radius:10px;background:var(--wave);display:grid;place-items:center;font:700 28px "Barlow Condensed",sans-serif;color:var(--mute)}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin:8px 0 18px}
+.tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.tot b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}
+.tot span{font-size:13px;color:var(--mute)}
+.log{list-style:none;padding:0;margin:0}
+.log li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start}
+.log .what{font-weight:600}
+.log .when{font-size:13px;color:var(--mute);grid-column:2}
+.log .note{grid-column:2;font-size:15px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);z-index:5}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px 8px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600}
+nav a b{font:700 18px/1 "Barlow Condensed",sans-serif}
+nav a[aria-current=page]{color:var(--ink)}
+nav a[aria-current=page] b{color:var(--demo)}
+.count{font-size:11px;background:var(--reject);color:#fff;border-radius:9px;padding:0 6px;margin-left:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<div class="wrap">
+  <div id="banner" class="banner" hidden></div>
+  <main id="view"></main>
+</div>
+<nav id="tabs">
+  <a href="#kindling" data-v="kindling"><b>Kindling</b>horror</a>
+  <a href="#loremaker" data-v="loremaker"><b>Loremaker</b>god game</a>
+  <a href="#civil-war" data-v="civil-war"><b>Civil War</b>sim</a>
+  <a href="#credits" data-v="credits"><b>Credits</b>your log</a>
+</nav>
+
+<script>
+{
+let QUEUE = [];
+const OWNER = "ncohag", REPO = "review-inbox", API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+const PROJECTS = {
+  kindling:{name:"Kindling",line:"Horror game. Sounds for the airport, the city and the road out."},
+  loremaker:{name:"Loremaker",line:"God game. You watch a medieval valley and tip the odds."},
+  "civil-war":{name:"Civil War sim",line:"Battle simulator built on real 1864 ground and sources."}
+};
+const V = [
+  {id:"final",label:"Final",cls:"final",c:"var(--final)",help:"Good enough for the finished game. You'd be happy hearing it on release."},
+  {id:"demo",label:"Demo only",cls:"demo",c:"var(--demo)",help:"Fine for the free demo, but it should be replaced before the full game."},
+  {id:"placeholder",label:"Placeholder",cls:"placeholder",c:"var(--hold)",help:"Better than silence for now. Holds the spot until something better exists."},
+  {id:"reject",label:"Reject",cls:"reject",c:"var(--reject)",help:"Wrong, unclear or distracting. Throw it out."}
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = t => new Date(t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const vById = id => V.find(v => v.id === id);
+const keyId = k => k.replace(/[^a-z0-9]+/gi, "_");
+let db = null, me = null, isOwner = true, sha = null, tok = null, loaded = false, reviews = [], logRows = [], names = {};
+const picked = {};             // take key -> verdict chosen but not yet saved
+const audio = new Audio(); audio.preload = "none";
+let playing = null;
+
+function store(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+function mine(key){ return reviews.find(r => r.key === key && r.uid === me); }
+
+function guide(){
+  const open = store("guideSeen") ? "" : " open";
+  return `<details class="guide"${open}><summary>How to judge a take</summary>
+    <ul>${V.map(v => `<li><span class="stamp ${v.cls}">${v.label}</span><span>${v.help}</span></li>`).join("")}</ul>
+    <p class="rule"><b>When in doubt, reject.</b> If you had to think about what the sound was, or it pulled you out of the scene, that's a reject. Rejects are useful: they tell Nick what to remake.</p>
+    <p class="rule">Use headphones if you can. Say why in the comment box: tap the microphone on your iPhone keyboard and just talk. A sentence is plenty.</p>
+  </details>`;
+}
+
+function soundView(project){
+  const items = QUEUE.filter(q => q.project === project);
+  if(!items.length) return emptyView(project);
+  const groups = [...new Set(items.map(i => i.sound))];
+  const left = items.filter(i => !mine(i.key)).length;
+  return `<h1>${esc(PROJECTS[project].name)}</h1>
+  <p class="sub">${left ? `${left} of ${items.length} takes waiting for you.` : `All ${items.length} takes judged. Thank you.`} You can change a verdict any time.</p>
+  ${guide()}
+  ${groups.map(g => { const t = items.filter(i => i.sound === g), a = t[0]; return `
+    <section class="sound"><h2>${esc(a.title)}</h2>
+      <p class="brief"><b>Where:</b> ${esc(a.where)}</p>
+      <p class="brief"><b>Should sound like:</b> ${esc(a.want)}</p>
+      <p class="brief"><b>Earlier takes failed because:</b> ${esc(a.avoid)}</p>
+      ${t.map(takeCard).join("")}
+    </section>`; }).join("")}`;
+}
+
+function takeCard(it){
+  const r = mine(it.key), sel = picked[it.key] || (r && r.verdict) || "";
+  const draft = store("draft:" + it.key);
+  const note = draft ?? (r ? r.note : "") ?? "";
+  const v = vById(r && r.verdict);
+  const others = isOwner ? reviews.filter(x => x.key === it.key && x.uid !== me) : [];
+  return `<article class="take${r ? " done" : ""}" style="--v:${v ? v.c : "var(--line)"}" data-key="${esc(it.key)}">
+    <div class="top">
+      <button class="pbtn" data-play="${esc(it.key)}" aria-label="Play take ${it.take}">${playing === it.key ? iconPause : iconPlay}</button>
+      <div><div class="slate">Take ${it.take}</div><div class="meta">${it.secs}s${it.loop ? " · repeats as a loop in the game" : " · one-shot"}</div></div>
+      ${v ? `<span class="stamp ${v.cls}" style="margin-left:auto">${v.label}</span>` : ""}
+    </div>
+    <div class="wave" data-seek="${esc(it.key)}">${it.peaks.map(p => `<i style="height:${Math.max(4, p * 100)}%"></i>`).join("")}</div>
+    <div class="verdicts" role="group" aria-label="Verdict">${V.map(x => `<button style="--c:${x.c}" data-v="${x.id}" aria-pressed="${sel === x.id}">${x.label}</button>`).join("")}</div>
+    <textarea id="note-${keyId(it.key)}" placeholder="Why? Tap the mic on your keyboard and talk.">${esc(note)}</textarea>
+    <div class="row"><span class="status">${r ? `Saved ${fmt(r.at)}` : "Not judged yet"}</span>
+      <button class="save" data-save="${esc(it.key)}" ${sel && db ? "" : "disabled"}>${r ? "Update" : "Save"}</button></div>
+    ${others.map(o => { const ov = vById(o.verdict); return `<p class="others">${esc(names[o.uid] || "Another reviewer")}: <b>${ov ? ov.label : esc(o.verdict)}</b>${o.note ? " · " + esc(o.note) : ""}</p>`; }).join("")}
+  </article>`;
+}
+const iconPlay = `<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>`;
+const iconPause = `<svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>`;
+
+function emptyView(project){
+  const extra = project === "loremaker"
+    ? `<h3>Coming next: compare animations</h3><p>Two clips side by side, same moment, different animation. Pick the one that reads better, or reject both.</p><div class="compare"><div>A</div><div>B</div></div><p>First up: sword clashes, a shield of light and a villain's spell on the valley's villagers.</p>`
+    : `<h3>Coming next: does it look like 1864?</h3><p>Screenshots and short fly-throughs of real battle ground, with a question each: does this read as the place and the year?</p><p>First up: the cleared slopes in front of the Allatoona fort.</p>`;
+  return `<h1>${esc(PROJECTS[project].name)}</h1><p class="sub">${esc(PROJECTS[project].line)}</p>
+    <div class="empty">${extra}<p><b>Nothing to review here yet.</b> Nick will add items and they'll show up on this screen.</p></div>`;
+}
+
+function creditsView(){
+  const rows = isOwner ? logRows : logRows.filter(l => l.uid === me);
+  const by = p => rows.filter(l => l.project === p).length;
+  const said = rows.filter(l => (l.note || "").trim()).length;
+  const first = rows.length ? fmt(Math.min(...rows.map(r => r.at))) : "";
+  return `<h1>Credits</h1>
+  <p class="sub">${isOwner ? "Every contribution from every reviewer." : "Everything you've done, kept with the games."} Each verdict is stamped with the time, so there's a record if the games ever make money.</p>
+  <div class="tot"><div><b>${rows.length}</b><span>verdicts in total</span></div>
+    <div><b>${said}</b><span>with your reasons</span></div>
+    ${Object.keys(PROJECTS).map(p => `<div><b>${by(p)}</b><span>${esc(PROJECTS[p].name)}</span></div>`).join("")}</div>
+  ${first ? `<p class="sub">First contribution ${first}.</p>` : ""}
+  ${rows.length ? `<ul class="log">${rows.map(l => { const v = vById(l.verdict); return `<li><span class="stamp ${v ? v.cls : ""}">${v ? v.label : esc(l.verdict)}</span>
+    <span class="what">${esc(l.title)} · take ${esc(l.take)}${isOwner && l.uid !== me ? ` · ${esc(names[l.uid] || "Another reviewer")}` : ""}</span>
+    <span class="when">${esc((PROJECTS[l.project] || {}).name || l.project)} · ${fmt(l.at)}</span>
+    ${l.note ? `<span class="note">${esc(l.note)}</span>` : ""}</li>`; }).join("")}</ul>`
+  : `<div class="empty"><p>Nothing yet. Your first verdict will appear here.</p></div>`}`;
+}
+
+function whoView(){
+  return `<h1>Take Sheet</h1><p class="sub">Help judge sounds and animations for Nick's games.</p>
+  <form class="who" id="whoForm"><label for="whoName"><b>What should Nick call you?</b> Your name goes on every verdict, so your work is credited.</label>
+  <input id="whoName" autocomplete="nickname" maxlength="40" required><button class="save" type="submit">Start</button></form>`;
+}
+function route(){ const h = location.hash.slice(1); return ["kindling","loremaker","civil-war","credits"].includes(h) ? h : "kindling"; }
+function render(){
+  const r = route(), y = scrollY, active = document.activeElement && document.activeElement.id;
+  $("#view").innerHTML = (tok && !me) ? whoView() : !loaded && tok ? `<p class="sub">Loading…</p>` : r === "credits" ? creditsView() : soundView(r);
+  document.querySelectorAll("#tabs a").forEach(a => {
+    a.toggleAttribute("aria-current", a.dataset.v === r); if(a.dataset.v === r) a.setAttribute("aria-current","page");
+    const n = QUEUE.filter(q => q.project === a.dataset.v && !mine(q.key)).length;
+    const old = a.querySelector(".count"); if(old) old.remove();
+    if(n && me) a.querySelector("b").insertAdjacentHTML("beforeend", `<span class="count">${n}</span>`);
+  });
+  scrollTo(0, y); if(active){ const el = document.getElementById(active); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+  paint();
+}
+function paint(){
+  document.querySelectorAll(".wave").forEach(w => {
+    const on = playing === w.dataset.seek && audio.duration ? audio.currentTime / audio.duration : 0;
+    const bars = w.children, n = bars.length;
+    for(let i = 0; i < n; i++) bars[i].classList.toggle("on", i < on * n);
+  });
+}
+audio.addEventListener("timeupdate", paint);
+audio.addEventListener("ended", () => { playing = null; render(); });
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("button,.wave"); if(!t) return;
+  if(t.dataset.play){
+    const it = QUEUE.find(q => q.key === t.dataset.play);
+    if(playing === it.key){ audio.pause(); playing = null; render(); return; }
+    playing = it.key; render();
+    try{ audio.src = await blobUrl(it.src); await audio.play(); }catch(err){ playing = null; banner("Couldn't play that take. Check your connection."); }
+    render(); return;
+  }
+  if(t.dataset.seek){
+    const it = QUEUE.find(q => q.key === t.dataset.seek), r = t.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
+    if(playing !== it.key){ try{ audio.src = await blobUrl(it.src); }catch(err){ return; } playing = it.key; }
+    const go = () => { audio.currentTime = f * (audio.duration || it.secs); };
+    audio.readyState ? go() : audio.addEventListener("loadedmetadata", go, {once:true});
+    try{ await audio.play(); }catch(err){}
+    render(); return;
+  }
+  const card = t.closest(".take");
+  if(card && t.dataset.v){ picked[card.dataset.key] = t.dataset.v; render(); return; }
+  if(t.dataset.save) save(t.dataset.save, t);
+});
+document.addEventListener("submit", e => { if(e.target.id !== "whoForm") return; e.preventDefault(); const n = $("#whoName").value.trim(); if(!n) return; me = n; store("who", n); render(); });
+const blobs = {};
+async function blobUrl(path){ if(blobs[path]) return blobs[path]; const r = await gh(path, {raw:true}); if(!r.ok) throw new Error(r.status); return blobs[path] = URL.createObjectURL(await r.blob()); }
+function gh(path, o = {}){ return fetch(API + path, {method:o.method || "GET", cache:"no-store", headers:{Authorization:"Bearer " + tok, Accept:o.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28"}, body:o.body}); }
+const b64 = s => { const b = new TextEncoder().encode(s); let x = ""; b.forEach(c => x += String.fromCharCode(c)); return btoa(x); };
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
+function setLog(rows){
+  logRows = rows.slice().sort((a, b) => b.at - a.at);
+  const last = {}; rows.slice().sort((a, b) => a.at - b.at).forEach(r => last[r.key + "|" + r.uid] = r);
+  reviews = Object.values(last); reviews.forEach(r => names[r.uid] = r.uid);
+}
+async function pull(){
+  const r = await gh("reviews.json");
+  if(r.status === 404){ sha = null; setLog([]); return; }
+  if(!r.ok) throw new Error(r.status);
+  const j = await r.json(); sha = j.sha; setLog(JSON.parse(unb64(j.content)).log || []);
+}
+document.addEventListener("input", e => { const c = e.target.closest(".take"); if(c && e.target.tagName === "TEXTAREA") store("draft:" + c.dataset.key, e.target.value); });
+document.addEventListener("toggle", e => { if(e.target.classList && e.target.classList.contains("guide")) store("guideSeen", "1"); }, true);
+
+async function save(key, btn){
+  const it = QUEUE.find(q => q.key === key), r = mine(key);
+  const verdict = picked[key] || (r && r.verdict); if(!verdict || !db || !me) return;
+  const vv = vById(verdict);
+  const note = (document.getElementById("note-" + keyId(key)).value || "").trim();
+  const row = {uid:me, key, project:it.project, sound:it.sound, take:it.take, title:it.title, verdict, note, at:Date.now()};
+  btn.disabled = true; btn.textContent = "Saving…";
+  try{
+    const entry = {...row, kind:r ? "changed" : "review"};
+    for(let attempt = 0; attempt < 3; attempt++){
+      await pull();
+      const body = JSON.stringify({log:[...logRows].sort((a, b) => a.at - b.at).concat(entry)}, null, 1);
+      const res = await gh("reviews.json", {method:"PUT", body:JSON.stringify({message:`${it.title}, take ${it.take}: ${vv.label} (${me})`, content:b64(body), ...(sha ? {sha} : {})})});
+      if(res.ok){ sha = (await res.json()).content.sha; setLog(JSON.parse(body).log); break; }
+      if(![409, 422].includes(res.status) || attempt === 2) throw new Error(res.status);
+    }
+    render();
+    delete picked[key]; try{ localStorage.removeItem("draft:" + key); }catch(e){}
+  }catch(err){ banner("That didn't save. Check your connection and tap Save again."); btn.disabled = false; btn.textContent = "Save"; }
+}
+function banner(msg){ const b = $("#banner"); b.textContent = msg; b.hidden = !msg; }
+
+addEventListener("hashchange", () => { scrollTo(0, 0); render(); });
+render();
+
+(async () => {
+  const m = location.hash.match(/k=([A-Za-z0-9_]+)/);
+  if(m){ store("tok", m[1]); history.replaceState(null, "", location.pathname + "#kindling"); }
+  tok = m ? m[1] : store("tok"); me = store("who");
+  if(!tok){ banner("This page needs the private link Nick sent you. Open that link once on this phone and it will remember it."); render(); return; }
+  render();
+  try{
+    const q = await gh("queue.json", {raw:true}); if(!q.ok) throw new Error(q.status);
+    QUEUE = await q.json(); await pull(); db = true; loaded = true; render();
+  }catch(e){ loaded = true; banner(String(e.message) === "401" || String(e.message) === "403" ? "Your link has expired or was turned off. Ask Nick for a new one." : "Couldn't reach the review files. Check your connection and reload."); render(); }
+})();
+}
+</script>
+</body></html>
