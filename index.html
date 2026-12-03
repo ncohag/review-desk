@@ -93,7 +93,7 @@ nav a[aria-current=page] b{color:var(--demo)}
 <script>
 {
 let QUEUE = [];
-const VAPID = "BMVRY7g9G1aNNxTYEJjqn3Q4ziE2vTRpl0-lpl-LidC6hACGmwxNtaQhxHcS_XDqGzNM44HQ75pF9aVULWvyP8s";
+let VAPID = "";
 const OWNER = "ncohag", REPO = "review-inbox", API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
 const PROJECTS = {
   kindling:{name:"Kindling",line:"Horror game. Sounds for the airport, the city and the road out."},
@@ -278,6 +278,7 @@ const keyBytes = s => Uint8Array.from(atob((s + "===".slice((s.length + 3) % 4))
 async function subscribe(btn){
   btn.disabled = true; btn.textContent = "Turning on…";
   try{
+    if(!VAPID){ const v = await gh("vapid_public.txt", {raw:true}); if(!v.ok) throw new Error("no key"); VAPID = (await v.text()).trim(); }
     const perm = await Notification.requestPermission();
     if(perm !== "granted"){ store("pushHide", "1"); render(); return; }
     const reg = await navigator.serviceWorker.ready;
