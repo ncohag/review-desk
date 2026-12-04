@@ -202,6 +202,7 @@ function codeView(){
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const pushable = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 function notifyPanel(){
+  return ""; // notifications now come from Discord (NC1-1518)
   if(store("pushOn") === "1" || store("pushHide") === "1") return "";
   if(!standalone() && /iPhone|iPad/.test(navigator.userAgent)) return `<div class="notify"><span><b>Make it an app:</b> tap Share, then "Add to Home Screen". Open it from there to get a notification when new work arrives.</span></div>`;
   if(!pushable()) return "";
